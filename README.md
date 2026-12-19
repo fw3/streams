@@ -53,10 +53,10 @@ $spec   = StreamFilterSpec::resource($path_to_csv_file)->write([
     StreamFilterConvertEncodingSpec::toSjisWin()->fromUtf8(),
 ]);
 
-// CP932としてCSV書き込みを行う（\SplFileObjectでも使用できます。）
+// CP932としてCSV書き込みを行う
 $fp     = \fopen($spec->build(), 'wb');
 foreach ($rows as $row) {
-    \fputcsv($fp, $row);
+    \fputcsv($fp, $row, ',', '"', '\\');
 }
 \fclose($fp);
 
@@ -68,10 +68,10 @@ $spec   = StreamFilterSpec::resource($path_to_csv_file)->read([
     StreamFilterConvertEncodingSpec::fromUtf8()->toSjisWin(),
 ]);
 
-// UTF-8としてCSV読み込みを行う（\SplFileObjectでも使用できます。）
+// UTF-8としてCSV読み込みを行う
 $rows   = [];
 $fp     = \fopen($spec->build(), 'rb');
-for (;($row = \fgetcsv($fp, 1024)) !== FALSE;$rows[] = $row);
+for (;($row = \fgetcsv($fp, 1024, ',', '"', '\\')) !== FALSE;$rows[] = $row);
 \fclose($fp);
 
 // ロカールと代替文字設定を元に戻します
@@ -102,10 +102,10 @@ $spec   = StreamFilterSpec::resource($path_to_csv_file)->write([
     StreamFilterConvertLinefeedSpec::toCrLf()->fromAll(),
 ]);
 
-// 行末の改行コードをCRLFとしてCSV書き込みを行う（\SplFileObjectでも使用できます。）
+// 行末の改行コードをCRLFとしてCSV書き込みを行う
 $fp     = \fopen($spec->build(), 'wb');
 foreach ($rows as $row) {
-    \fputcsv($fp, $row);
+    \fputcsv($fp, $row, ',', '"', '\\');
 }
 \fclose($fp);
 ```
@@ -167,10 +167,10 @@ $spec   = StreamFilterSpec::resource($path_to_csv)->write([
     StreamFilterConvertLinefeedSpec::toCrLf()->fromAll(),
 ]);
 
-// CP932、行末の改行コードCRLFとしてCSV書き込みを行う（\SplFileObjectでも使用できます。）
+// CP932、行末の改行コードCRLFとしてCSV書き込みを行う
 $fp     = \fopen($spec->build(), 'wb');
 foreach ($rows as $row) {
-    \fputcsv($fp, $row);
+    \fputcsv($fp, $row, ',', '"', '\\');
 }
 \fclose($fp);
 
@@ -182,10 +182,10 @@ $spec   = StreamFilterSpec::resource($path_to_csv)->read([
     StreamFilterConvertEncodingSpec::toUtf8()->fromSjisWin(),
 ]);
 
-// UTF-8としてCSV読み込みを行う（\SplFileObjectでも使用できます。）
+// UTF-8としてCSV読み込みを行う
 $rows   = [];
 $fp     = \fopen($spec->build(), 'rb');
-for (;($row = \fgetcsv($fp, 1024)) !== FALSE;$rows[] = $row);
+for (;($row = \fgetcsv($fp, 1024, ',', '"', '\\')) !== FALSE;$rows[] = $row);
 \fclose($fp);
 
 //==============================================
@@ -239,10 +239,10 @@ $stmt->execute();
 \header('Content-Type: application/octet-stream');
 \header('Content-Disposition: attachment; filename=fw3-sample.csv');
 
-// CP932、行末の改行コードCRLFとしてCSV書き込みを行う（\SplFileObjectでも使用できます。）
+// CP932、行末の改行コードCRLFとしてCSV書き込みを行う
 $fp     = \fopen($spec->build(), 'wb');
 foreach ($stmt as $row) {
-    \fputcsv($fp, $row);
+    \fputcsv($fp, $row, ',', '"', '\\');
 }
 \fclose($fp);
 
@@ -289,10 +289,10 @@ $result = StreamFilterSpec::decorateForCsv(function () use ($path_to_csv, $rows)
         StreamFilterConvertLinefeedSpec::toCrLf()->fromAll(),
     ]);
 
-    // CP932、行末の改行コードCRLFとしてCSV書き込みを行う（\SplFileObjectでも使用できます。）
+    // CP932、行末の改行コードCRLFとしてCSV書き込みを行う
     $fp     = \fopen($spec->build(), 'r+b');
     foreach ($rows as $row) {
-        \fputcsv($fp, $row);
+        \fputcsv($fp, $row, ',', '"', '\\');
     }
     \fclose($fp);
 
@@ -304,10 +304,10 @@ $result = StreamFilterSpec::decorateForCsv(function () use ($path_to_csv, $rows)
         StreamFilterConvertEncodingSpec::toUtf8()->fromSjisWin(),
     ]);
 
-    // UTF-8としてCSV読み込みを行う（\SplFileObjectでも使用できます。）
+    // UTF-8としてCSV読み込みを行う
     $rows   = [];
     $fp     = \fopen($spec->build(), 'r+b');
-    for (;($row = \fgetcsv($fp, 1024)) !== FALSE;$rows[] = $row);
+    for (;($row = \fgetcsv($fp, 1024, ',', '"', '\\')) !== FALSE;$rows[] = $row);
     \fclose($fp);
 
     return $rows;
@@ -315,63 +315,6 @@ $result = StreamFilterSpec::decorateForCsv(function () use ($path_to_csv, $rows)
 ```
 
 
-##### 無難なCSV入出力：`\SplFileObject`を利用した例
-
-```php
-<?php
-
-use fw3\streams\filters\utilitys\StreamFilterSpec;
-use fw3\streams\filters\utilitys\specs\StreamFilterConvertEncodingSpec;
-use fw3\streams\filters\utilitys\specs\StreamFilterConvertLinefeedSpec;
-
-//==============================================
-// 設定
-//==============================================
-$rows   = [[]]; // データ
-
-$path_to_csv    = '';   // CSVファイルのパスを設定して下さい
-
-//----------------------------------------------
-// 一括即時実行
-//----------------------------------------------
-// フィルタ登録、ロカールと代替文字の設定と実行後のリストアも包括して実行します。
-// コールバックの実行中に例外が発生してもロカールと代替文字のリストアは実行されます。
-//----------------------------------------------
-$result = StreamFilterSpec::decorateForCsv(function () use ($path_to_csv, $rows) {
-    //==============================================
-    // 書き込み
-    //==============================================
-    // フィルタの設定
-    $spec   = StreamFilterSpec::resource($path_to_csv)->write([
-        StreamFilterConvertEncodingSpec::toSjisWin()->fromUtf8(),
-        StreamFilterConvertLinefeedSpec::toCrLf()->fromAll(),
-    ]);
-
-    // CP932、行末の改行コードCRLFとしてCSV書き込みを行う
-    $csvFile    = new \SplFileObject($spec->build(), 'r+b');
-    foreach ($csvFile as $row) {
-        $file->fputcsv($row);
-    }
-
-    //==============================================
-    // 読み込み
-    //==============================================
-    // フィルタの設定
-    $spec   = StreamFilterSpec::resource($path_to_csv)->read([
-        StreamFilterConvertEncodingSpec::toUtf8()->fromSjisWin(),
-    ]);
-
-    // UTF-8としてCSV読み込みを行う（\SplFileObjectでも使用できます。）
-    $rows       = [];
-    $csvFile    = new \SplFileObject($spec->build(), 'r+b');
-    $csvFile->setFlags(\SplFileObject::READ_CSV);
-    foreach ($csvFile as $row) {
-        $rows[] = $row;
-    }
-
-    return $rows;
-});
-```
 
 ##### ZIPファイル内のCSVファイルを透過的に扱う例
 
@@ -402,16 +345,13 @@ $result = StreamFilterSpec::decorateForCsv(function () use ($path_to_csv) {
         StreamFilterConvertEncodingSpec::toUtf8()->fromSjisWin(),
     ]);
 
-    // UTF-8としてCSV読み込みを行う（\fopenでも使用できます。）
-    $rows       = [];
-    $csvFile    = new \SplFileObject($spec->build(), 'r+b');
-    $csvFile->setFlags(\SplFileObject::READ_CSV);
-
-    // ZIPストリームの場合、rewind出来ないためforeachを使用できません。
-    // そのため、次の例ではforを利用しています。
-    for (;\is_array($row = $csvFile->fgetcsv());) {
+    // ZIPストリームは巻き戻さず、先頭から順に読み込む
+    $rows = [];
+    $fp = \fopen($spec->build(), 'rb');
+    while (($row = \fgetcsv($fp, 0, ',', '"', '\\')) !== false) {
         $rows[] = $row;
     }
+    \fclose($fp);
 
     return $rows;
 });
@@ -452,10 +392,10 @@ StreamFilterSpec::decorateForCsv(function () {
     \header('Content-Type: application/octet-stream');
     \header('Content-Disposition: attachment; filename=fw3-sample.csv');
 
-    // CP932、行末の改行コードCRLFとしてCSV書き込みを行う（\SplFileObjectでも使用できます。）
+    // CP932、行末の改行コードCRLFとしてCSV書き込みを行う
     $fp     = \fopen($spec->build(), 'wb');
     foreach ($stmt as $row) {
-        \fputcsv($fp, $row);
+        \fputcsv($fp, $row, ',', '"', '\\');
     }
     \fclose($fp);
 });
@@ -476,6 +416,9 @@ ConvertEncodingFilter::defaultEnabledExtractIllegalChars(true);
 ```php
 <?php
 
+use fw3\streams\filters\ConvertEncodingFilter;
+use fw3\streams\utilitys\stream_filter_event\StreamFilterEventAggregatorContainer;
+use fw3\streams\utilitys\stream_filter_event\events\ConvertEncodingEvent;
 use fw3\streams\filters\utilitys\StreamFilterSpec;
 use fw3\streams\filters\utilitys\specs\StreamFilterConvertEncodingSpec;
 use fw3\streams\filters\utilitys\specs\StreamFilterConvertLinefeedSpec;
@@ -512,10 +455,11 @@ $result = StreamFilterSpec::decorateForCsv(function () use ($path_to_csv, $rows)
     ]);
 
     // CP932、行末の改行コードCRLFとしてCSV書き込みを行う
-    $csvFile    = new \SplFileObject($spec->build(), 'r+b');
-    foreach ($csvFile as $row) {
-        $file->fputcsv($row);
+    $fp = \fopen($spec->build(), 'wb');
+    foreach ($rows as $row) {
+        \fputcsv($fp, $row, ',', '"', '\\');
     }
+    \fclose($fp);
 
     // 設定を元に戻す
     ConvertEncodingFilter::defaultSubstituteFromEncoding($default_substitute_from_encoding);
@@ -526,8 +470,10 @@ $result = StreamFilterSpec::decorateForCsv(function () use ($path_to_csv, $rows)
 
     // 1回の変換処理ごとに1個のイベントとして記録している
     foreach (StreamFilterEventAggregatorContainer::get()->getEventsByType(ConvertEncodingEvent::class) as $event) {
-        $values                 = $actual->getValues();
+        $values                 = $event->getValues();
         $invalid_chars_set[]    = $values['invalid_chars']; // 1個のイベントごとに変換できなかった文字を配列として取得する
     }
+
+    return $invalid_chars_set;
 });
 ```
